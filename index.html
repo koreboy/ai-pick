@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Pick · Koreboy</title>
+<style>
+*{box-sizing:border-box}body{--accent:#086653;--soft:#e1f5ef;--ink:#152337;--mute:#56657a;--line:#dde3eb;margin:0;color:var(--ink);background:#f4f6f9;font:15px/1.55 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main,header{width:min(1200px,94%);margin:auto}header,.bar,.tools,.brand,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}header{padding:21px 0;border-bottom:1px solid var(--line)}.brand{font-weight:800;font-size:21px;letter-spacing:-.7px}
+.logo{background:var(--accent);width:36px;height:36px;border-radius:11px;color:white;padding:7px}svg{width:100%;height:100%}
+small,.sub,footer{color:var(--mute);font-size:13px}.local{color:#136550;font-weight:650;font-size:13px}.local:before{content:"";display:inline-block;width:7px;height:7px;background:#13a879;border-radius:50%;margin-right:7px}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid #cfd7e1;border-radius:9px;background:#fff;padding:9px 12px;max-width:100%}
+button,select{font-size:14px;font-weight:600;cursor:pointer}button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--soft)}
+button:disabled{opacity:.5;cursor:default}.primary{background:var(--accent);border-color:var(--accent);color:white}
+:focus-visible{outline:3px solid #609dff;outline-offset:2px}h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,37px);letter-spacing:-1.4px;line-height:1.24;margin:7px 0 11px}
+h2{font-size:18px;letter-spacing:-.4px}.cap{font:700 12px/1.6 ui-monospace,monospace;letter-spacing:1.6px;color:var(--accent)}
+.hero{padding:32px 0 24px}.hero p{color:var(--mute)}.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:20px;align-items:start;margin-top:18px}
+section{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 22px #1b274306;padding:22px;min-width:0}
+section>.bar{margin-bottom:16px}.num,.pill{display:inline-block;color:var(--accent);background:var(--soft);font-size:12px;font-weight:750;padding:4px 9px;border-radius:7px;margin-right:7px}
+input:not([type=checkbox]),textarea{width:100%;display:block;margin-top:5px;min-width:0;font-size:15px;font-weight:400}textarea{resize:vertical;line-height:1.55;min-height:86px}
+label{font-size:13px;font-weight:650}input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);vertical-align:middle}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.wide{grid-column:1/-1}
+.tabs{margin:16px 0 10px;border-bottom:1px solid var(--line);gap:3px}.tabs button{border-radius:0;border:none;border-bottom:3px solid transparent;padding:9px;color:var(--mute)}.tabs .active{color:var(--accent);border-color:var(--accent)}
+pre{margin:0 0 14px;background:#152337;color:#daf4ff;padding:18px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font:14px/1.65 ui-monospace,monospace}
+.note,.warn{padding:13px 15px;border-radius:10px;margin:14px 0;font-size:14px;background:var(--soft);color:var(--accent)}.warn{background:#fff3df;color:#91450a}
+.list{margin:12px 0;max-height:285px;overflow:auto}.line{padding:10px 0;border-top:1px solid var(--line)}.line button{padding:6px 9px}
+footer{padding:22px 0 35px}.muted{color:var(--mute)}.danger{color:#a43534}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#132338;color:white;padding:12px 22px;border-radius:12px;max-width:94%;width:max-content;box-shadow:0 6px 25px #131c3340;z-index:2}#toast:empty{display:none}
+@media(max-width:820px){.grid{grid-template-columns:1fr}section{padding:16px}.hero{padding:21px 0 16px}.local{display:none}.bar{gap:10px}header{padding:13px 0}}
+@media(max-width:480px){.fields{grid-template-columns:1fr}.brand{font-size:18px}button,select{font-size:13px;padding:8px}.tools{gap:6px}}
+</style></head>
+<body><header><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M9 10v9M12 14l2 2 4-4"/></svg></div>AI Pick</div>
+<div class="tools"><span class="local" id="local"></span><select id="lang" aria-label="Language / 언어"><option value="ko">한국어</option><option value="en">English</option></select></div></header>
+<main id="app"></main><div id="toast" role="status"></div>
+<input hidden type="file" id="file" accept=".csv,.json">
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const key='AI Pick.language';
+let lang=navigator.language.toLowerCase().startsWith('ko')?'ko':'en';
+try{const stored=localStorage.getItem(key);if(['ko','en'].includes(stored))lang=stored}catch{}
+const t=(ko,en)=>lang==='ko'?ko:en;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn=(action,label,cls='',disabled=false)=>'<button data-action="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
+const heading=(n,title)=>'<h2><span class="num">0'+n+'</span>'+title+'</h2>';
+function tabs(labels,active){return '<div class="tabs">'+labels.map((v,i)=>btn('tab'+i,v,i===active?'active':'')).join('')+'</div>'}
+let timer;
+function notice(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4300)}
+function save(name,body,type='text/plain'){
+ const url=URL.createObjectURL(new Blob([body],{type:type+';charset=utf-8'}));
+ const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+async function copy(value){
+ try{await navigator.clipboard.writeText(value);notice(t('복사했어요.','Copied.'))}
+ catch{const range=document.createRange();range.selectNodeContents($('preview'));const s=window.getSelection();s.removeAllRanges();s.addRange(range);notice(t('선택한 내용을 직접 복사하세요.','Copy the selected text manually.'))}
+}
+function refresh(){
+ $('lang').value=lang;document.documentElement.lang=lang;
+ $('local').textContent=t('이 기기에서만 처리','On-device only');$('toast').textContent='';render()
+}
+$('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem(key,lang)}catch{}refresh()};
+$('app').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ const a=b.dataset.action;if(a==='import')$('file').click();else if(a.startsWith('tab')){tab=Number(a.slice(3));output()}else action(a)};
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ try{if(f.size>limit*1024*1024)throw Error(t('파일 제한 ','File limit ')+limit+' MiB');
+ const raw=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());load(raw,f.name)}
+ catch(err){notice(err instanceof SyntaxError||err instanceof TypeError?t('UTF-8 파일 형식과 내용을 확인하세요.','Check the format and UTF-8 encoding.'):err.message)}
+};
+const limit=4;
+const fields={name:['상품명','Product name'],brand:['브랜드','Brand'],model:['모델명','Model'],price:['가격','Price'],currency:['통화','Currency'],source_url:['상품 원본 URL','Product source URL'],description:['상품 설명','Description'],specs:['사양 · 줄마다 항목=값','Specs · one key=value per line']};
+const keys=Object.keys(fields),required=keys.slice(0,6);
+const sample=[{name:'Orbit Mini',brand:'North Bay',model:'OM-20',price:'49000',currency:'KRW',source_url:'https://example.com/om-20',description:'USB-C portable speaker',specs:'Weight=310 g\nPower=10 W'},{name:'Orbit Air',brand:'North Bay',model:'',price:'72000',currency:'KRW',source_url:'https://example.com/air',description:'',specs:'Weight=420 g'}];
+function blank(){return Object.fromEntries(keys.map(k=>[k,k==='currency'?'KRW':'']))}
+let rows=[blank()],at=0,tab=0,dirty=false;
+function parseCSV(raw){
+ const records=[];let row=[],field='',quoted=false,closed=false;
+ function push(){row.push(field);field='';closed=false;if(row.length>64)throw Error('64 '+t('열까지 허용','columns maximum'))}
+ const bad=()=>Error(t('CSV 따옴표와 열 개수를 확인하세요.','Check CSV quotes and column counts.'));
+ for(let i=0;i<raw.length;i++){
+  const c=raw[i];
+  if(quoted){if(c!=='"')field+=c;else if(raw[i+1]==='"'){field+='"';i++}else{quoted=false;closed=true}}
+  else if(c===',')push();
+  else if(c==='\n'||c==='\r'){push();if(row.some(x=>x.trim()))records.push(row);row=[];if(c==='\r'&&raw[i+1]==='\n')i++}
+  else if(c==='"'&&!field&&!closed)quoted=true;
+  else if(closed||c==='"')throw bad();else field+=c;
+ }
+ if(quoted)throw bad();push();if(row.some(x=>x.trim()))records.push(row);
+ const cols=(records.shift()||[]).map(x=>x.trim().toLowerCase());
+ if(!cols.includes('name')||new Set(cols).size!==cols.length)throw Error(t('CSV에 name 열이 필요하며 열 이름은 고유해야 합니다.','CSV needs a name column and unique headers.'));
+ return records.map(a=>{if(a.length!==cols.length)throw bad();return Object.fromEntries(cols.map((k,i)=>[k,a[i]]))})
+}
+function parse(raw,name){
+ raw=raw.replace(/^\uFEFF/,'');let data=/\.csv$/i.test(name)?parseCSV(raw):JSON.parse(raw);
+ if(!Array.isArray(data))data=[data];
+ if(!data.length||data.length>500)throw Error(t('1~500개 상품만 불러올 수 있어요.','Import 1–500 products.'));
+ return data.map((obj,i)=>{
+  const bad=()=>Error('#'+(i+1)+t(' 상품 형식 오류 · 템플릿을 확인하세요.',' invalid product · check template.'));
+  if(!obj||typeof obj!=='object'||!keys.some(k=>Object.hasOwn(obj,k)))throw bad();
+  return Object.fromEntries(keys.map(k=>{
+   const v=obj[k]??'';if(!['string','number'].includes(typeof v)||String(v).length>10000)throw bad();
+   return [k,String(v).trim()]
+  }))
+ })
+}
+function csv(data,cols){
+ const quote=x=>{let s=String(x??'');if(/^[\s\uFEFF]*[=+@\-＝＋－＠]/u.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+ return '\uFEFF'+[cols,...data.map(r=>cols.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n')
+}
+function clean(r){return Object.fromEntries(keys.map(k=>[k,k==='currency'?r[k].trim().toUpperCase():r[k].trim()]))}
+function specs(s){
+ const items=[],seen=new Set();
+ for(const line of s.split(/\r?\n/).filter(x=>x.trim())){
+  const i=line.indexOf('='),name=line.slice(0,i).trim(),value=line.slice(i+1).trim();
+  if(i<=0||!name||!value||seen.has(name.toLowerCase()))return null;
+  seen.add(name.toLowerCase());items.push({'@type':'PropertyValue',name,value})
+ }return items
+}
+function audit(r){
+ const errors=required.filter(k=>!r[k]).map(k=>t(...fields[k])+t(' 누락',' missing'));
+ if(r.price&&(!/^\d{1,12}(?:\.\d{1,4})?$/.test(r.price)||Number(r.price)<=0))errors.push(t('가격은 쉼표 없이 양수로 입력하세요.','Use a positive price without separators.'));
+ if(r.currency&&!/^[A-Z]{3}$/.test(r.currency))errors.push(t('통화는 영문 3자입니다.','Enter a three-letter currency.'));
+ if(r.source_url)try{const u=new URL(r.source_url);if(!/^https?:\/\//i.test(r.source_url)||u.username||u.password||/\s/.test(r.source_url))throw 0}catch{errors.push(t('유효한 HTTP(S) 주소가 필요합니다.','Enter a valid HTTP(S) URL.'))}
+ if(!specs(r.specs))errors.push(t('사양은 중복 없이 항목=값으로 입력하세요.','Use unique key=value specs.'));
+ return errors
+}
+function review(){
+ const data=rows.map(clean),ids=data.map(r=>r.brand&&r.model?JSON.stringify([r.brand,r.model]).toLowerCase():''),seen=new Set(),dup=new Set();
+ ids.forEach(k=>{if(k&&seen.has(k))dup.add(k);seen.add(k)});
+ return data.map((r,i)=>{const errors=audit(r);if(dup.has(ids[i]))errors.push(t('브랜드와 모델 중복','Duplicate brand and model'));return {r,errors}})
+}
+function product(r){
+ return {'@context':'https://schema.org','@type':'Product',name:r.name,brand:{'@type':'Brand',name:r.brand},model:r.model,
+ ...(r.description?{description:r.description}:{}),url:r.source_url,offers:{'@type':'Offer',url:r.source_url,price:r.price,priceCurrency:r.currency},
+ ...(r.specs?{additionalProperty:specs(r.specs)}:{})}
+}
+function summary(r){return keys.filter(k=>r[k]).map(k=>t(...fields[k])+'  ·  '+r[k]).join('\n')}
+function load(raw,name){
+ const next=parse(raw,name);if(!replaceOK())return;rows=next;dirty=true;at=0;refresh();notice(t('템플릿과 일치하는 열만 가져왔어요.','Imported template fields only.'))
+}
+function replaceOK(){return !dirty||confirm(t('현재 목록을 교체할까요? 저장하지 않은 수정 사항은 사라집니다.','Replace the current catalog? Unsaved edits will be lost.'))}
+function render(){
+ $('app').innerHTML=`<div class="hero bar"><div><div class="cap">CATALOG STUDIO　/　0.2</div><h1>${t('상품 비교 데이터 만들기','Prepare your product catalog')}</h1><p>${t('상품을 검사하고 AI가 읽기 쉬운 설명과 구조화된 데이터를 만드세요.','Check product details and export structured, comparable data.')}</p></div>
+ <div class="tools">${btn('demo',t('예시 보기','Try sample'))}${btn('template',t('CSV 양식','CSV template'))}${btn('import',t('파일 열기','Import file'),'primary')}</div></div>
+ <div class="bar"><div class="tools"><select style="max-width:240px" id="picker" aria-label="Product"></select>${btn('add',t('＋ 상품 추가','＋ Add product'),'',rows.length>=500)}${btn('remove',t('삭제','Delete'),'danger')}</div><small>JSON / CSV　·　4 MiB　·　500 ${t('상품','products')}</small></div>
+ <div class="grid"><section><div class="bar">${heading(1,t('상품 정보','Product details'))}<small>* ${t('필수','Required')}</small></div><div class="fields">
+ ${keys.map(k=>{const multi=['description','specs'].includes(k);return '<label class="'+(multi||['name','source_url'].includes(k)?'wide':'')+'">'+t(...fields[k])+(required.includes(k)?' *':'')+(multi?'<textarea rows="2" id="'+k+'" maxlength="10000"></textarea>':'<input autocomplete="off" maxlength="10000" id="'+k+'" placeholder="'+({source_url:'https://…',price:'49000',currency:'KRW'}[k]||'')+'">')+'</label>'}).join('')}</div></section>
+ <section><div class="bar">${heading(2,t('검사 및 내보내기','Review & export'))}<b id="count"></b></div><div id="results"></div><div id="output"></div></section></div>
+ <footer>${t('입력한 정보의 형식과 누락만 확인합니다. 실제 사양과 판매가는 원본에서 검증하세요. 페이지를 닫기 전에 파일로 저장하세요.','Only format and completeness are checked. Verify facts and prices against your source. Save before closing.')}</footer>`;
+ $('picker').onchange=e=>{at=Number(e.target.value);render()};
+ for(const k of keys){const el=$(k);el.value=rows[at][k];el.oninput=()=>{rows[at][k]=el.value;dirty=true;output()}}
+ output()
+}
+function output(){
+ const all=review(),ready=all.filter(x=>!x.errors.length),{r,errors}=all[at];
+ $('picker').innerHTML=all.map(({r,errors},i)=>'<option value="'+i+'" '+(i===at?'selected':'')+'>'+(errors.length?'○ ':'✓ ')+(i+1)+'　'+esc(r.name.slice(0,45)||t('새 상품','Untitled'))+'</option>').join('');
+ $('count').textContent=ready.length+' / '+rows.length+' '+t('준비 완료','ready');
+ $('results').innerHTML='<div class="'+(errors.length?'warn':'note')+'">'+(errors.length?errors.map(esc).join(' · '):'✓ '+t('필수 정보 검사 통과','Required fields passed'))+'</div>'+
+ (all.length>1?'<div class="list">'+all.map(({r,errors},i)=>'<div class="bar line">'+btn('go'+i, (i+1)+'  '+(r.name.slice(0,30)||'—'),i===at?'primary':'')+'<small>'+esc(errors.length?errors[0]:r.price+' '+r.currency)+'</small></div>').join('')+'</div>':'');
+ const bad=tab===1&&errors.length;
+ $('output').innerHTML=tabs([t('상품 설명','Product brief'),'JSON-LD',t('검사 보고서','Audit')],tab)+'<pre id="preview"></pre><div class="tools">'+btn('copy',t('복사','Copy'),'',bad)+btn('current',t('선택 항목 저장','Save current'),'',bad)+'</div><div class="line" style="margin-top:20px"><b>'+t('전체 목록','Full catalog')+'</b><p class="sub">'+t('JSON은 수정용 원본, CSV는 오류 포함 보고서입니다. JSON-LD는 모두 통과해야 저장됩니다.','JSON keeps edits. CSV includes errors. JSON-LD requires all rows to pass.')+'</p></div><div class="tools">'+btn('json','JSON')+btn('csv','CSV')+btn('batch','JSON-LD','primary',ready.length!==all.length)+btn('clear',t('초기화','Reset'),'danger')+'</div>';
+ $('preview').textContent=tab===0?summary(r)||t('상품을 입력하거나 예시를 불러오세요.','Enter details or try the sample.'):tab===1?(bad?t('필수 정보 오류를 먼저 수정하세요.','Fix validation errors first.'):JSON.stringify(product(r),null,2)):(errors.join('\n')||'✓ OK')+'\n'+['description','specs'].filter(k=>!r[k]).map(k=>'+ '+t(...fields[k])+t(' 권장',' suggested')).join('\n')
+}
+function action(a){
+ if(a==='demo'||a==='clear'){if(!replaceOK())return;rows=a==='demo'?sample.map(r=>({...r})):[blank()];at=tab=0;dirty=false;render();return}
+ if(a==='add'){rows.push(blank());at=rows.length-1;dirty=true;render();$('name').focus();return}
+ if(a==='remove'){if(!confirm(t('선택한 상품을 삭제할까요?','Delete this product?')))return;rows.splice(at,1);if(!rows.length)rows=[blank()];at=Math.min(at,rows.length-1);dirty=true;render();return}
+ if(a.startsWith('go')){at=Number(a.slice(2));render();return}
+ if(a==='template')save('ai-pick-template.csv',csv(sample,keys),'text/csv');
+ if(a==='copy')copy($('preview').textContent);
+ if(a==='current')save('product-'+(at+1)+(tab===1?'.jsonld':'.txt'),$('preview').textContent);
+ if(a==='json')save('catalog.json',JSON.stringify(rows,null,2),'application/json');
+ const all=review();
+ if(a==='csv')save('audit.csv',csv(all.map(({r,errors})=>({...r,issues:errors.join(' / ')||'OK'})),[...keys,'issues']),'text/csv');
+ if(a==='batch'&&all.every(x=>!x.errors.length))save('products.jsonld',JSON.stringify(all.map(x=>product(x.r)),null,2),'application/ld+json')
+}
+
+refresh();
+</script></body></html>
