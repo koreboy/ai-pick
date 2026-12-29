@@ -1,12 +1,16 @@
 # AI Pick · 0.2 Preview
 
+**[Download AI-Pick-0.2.html · 다운로드](https://github.com/koreboy/ai-pick/releases/download/v0.2.0/AI-Pick-0.2.html)**　·　[Release & checksum](https://github.com/koreboy/ai-pick/releases/tag/v0.2.0)
+
+Save the file and open it in your browser. HTML 파일을 저장한 뒤 브라우저에서 열어 주세요.
+
 **Turn a messy product list into comparable data.** Check missing fields, catch duplicate models and export Product JSON-LD locally. No account, Python installation or API key required for the desktop browser edition.
 
 [한국어 안내](#한국어-안내) · [Open the source file](index.html) · [Release checks](RELEASE.md)
 
 ## Try it
 
-Download the raw [index.html](index.html) file and open the saved file in a recent desktop browser. Switch between **English** and **한국어** at the top right. The first visit follows your browser language, with English as the fallback. Language preference is the only setting stored, where supported.
+Download the HTML file above and open the saved file in a recent desktop browser. Switch between **English** and **한국어** at the top right. The first visit follows your browser language, with English as the fallback. Language preference is the only setting stored, where supported.
 
 1. Click **Try sample**. Orbit Air is missing its model.
 2. Select Orbit Air and enter `OA-10`. Both rows now pass. Try changing the model to `OM-20` to flag both duplicates.
